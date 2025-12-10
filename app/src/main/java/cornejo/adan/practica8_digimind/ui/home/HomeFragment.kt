@@ -28,8 +28,9 @@ class HomeFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        homeViewModel =
-            ViewModelProvider(this).get(homeViewModel::class.java)
+        // ⚠️ Antes crasheaba por usar la instancia no inicializada
+        homeViewModel = ViewModelProvider(this).get(HomeViewModel::class.java)
+
         val root = inflater.inflate(R.layout.fragment_home, container, false)
 
         if (first) {
@@ -37,17 +38,16 @@ class HomeFragment : Fragment() {
             first = false
         }
 
-
         adaptador = AdaptadorTareas(root.context, tasks)
 
         val gridView: GridView = root.findViewById(R.id.gridView)
-
         gridView.adapter = adaptador
 
         return root
     }
 
-    fun fillTasks(){
+    private fun fillTasks() {
+        if (tasks.isNotEmpty()) return
         tasks.add(Task("Practice1", arrayListOf("Monday", "Sunday"), "17:30"))
         tasks.add(Task("Soy 2!", arrayListOf("Tuesday"), "14:30"))
         tasks.add(Task("Me presento 3", arrayListOf("Wednesday"), "18:00"))
@@ -56,41 +56,32 @@ class HomeFragment : Fragment() {
         tasks.add(Task("Genial 6", arrayListOf("Tuesday", "Thursday"), "21:30"))
     }
 
-    private class AdaptadorTareas: BaseAdapter {
-        var tasks = ArrayList<Task>()
-        var contexto: Context? = null
+    private class AdaptadorTareas(
+        private val contexto: Context?,
+        private val tasks: ArrayList<Task>
+    ) : BaseAdapter() {
 
-        constructor(contexto: Context?, tasks: ArrayList<Task>){
-            this.contexto=contexto
-            this.tasks=tasks
-        }
+        override fun getCount(): Int = tasks.size
 
-        override fun getCount(): Int {
-            return tasks.size
-        }
+        override fun getItem(position: Int): Any = tasks[position]
 
-        override fun getItem(p0: Int): Any? {
-            return tasks[p0]
-        }
+        override fun getItemId(position: Int): Long = position.toLong()
 
-        override fun getItemId(position: Int): Long {
-            return position.toLong()
-        }
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = convertView ?: LayoutInflater.from(contexto)
+                .inflate(R.layout.task_view, parent, false)
 
-        override fun getView( p0: Int, p1: View?, p2: ViewGroup?): View? {
-            var task = tasks[p0]
-            var inflador = LayoutInflater.from(contexto)
-            var vista = inflador.inflate(R.layout.task_view, null)
+            val task = tasks[position]
 
-            var tv_title: TextView = vista.findViewById(R.id.tv_title)
-            var tv_time: TextView = vista.findViewById(R.id.tv_time)
-            var tv_days: TextView = vista.findViewById(R.id.tv_days)
+            val tvTitle: TextView = view.findViewById(R.id.tv_title)
+            val tvTime: TextView = view.findViewById(R.id.tv_time)
+            val tvDays: TextView = view.findViewById(R.id.tv_days)
 
-            tv_title.setText(task.title)
-            tv_time.setText(task.time)
-            tv_days.setText(task.days.toString())
+            tvTitle.text = task.title
+            tvTime.text = task.time
+            tvDays.text = task.days.joinToString(", ")
 
-            return vista
+            return view
         }
     }
 
